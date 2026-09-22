@@ -32,7 +32,22 @@ function walkAXTree(
   const backendNodeId = (axNode.backendDOMNodeId as number | undefined) ?? 0;
   const ignored = axNode.ignored as boolean;
 
-  if (ignored && !name) return null;
+  if (ignored && !name) {
+    const kids: SnapshotNode[] = [];
+    const childIds = (axNode.childIds as string[] | undefined) ?? [];
+    for (const childId of childIds) {
+      const childAx = allNodes[childId];
+      if (!childAx) continue;
+      const walked = walkAXTree(childAx, allNodes, byUid);
+      if (walked) kids.push(walked);
+    }
+    if (kids.length === 0) return null;
+    if (kids.length === 1) return kids[0];
+    const uid = nextUid++;
+    const node: SnapshotNode = { uid, role, name, backendNodeId, children: kids };
+    byUid.set(uid, node);
+    return node;
+  }
 
   const uid = nextUid++;
   const children: SnapshotNode[] = [];
