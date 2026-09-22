@@ -14,6 +14,32 @@ import { join } from "path";
 import { connectFirstPage, connectTarget, listTargets } from "./lib/cdp.js";
 import { resolveUid, takeSnapshot, type Snapshot } from "./lib/snapshot.js";
 
+type JsonSchema = {
+  type: string;
+  [key: string]: unknown;
+};
+
+type LegacyTool = {
+  description: string;
+  args: Record<string, unknown>;
+  execute: (args: any, context?: any) => Promise<any>;
+};
+
+type DraftDefinition = {
+  name: string;
+  description: string;
+  input: JsonSchema;
+  execute: (args: unknown) => Promise<{ content: string; metadata?: Record<string, unknown> }>;
+};
+
+type SetupContext = {
+  tool: {
+    transform: (
+      callback: (draft: { add: (definition: DraftDefinition) => void }) => void | Promise<void>
+    ) => Promise<void>;
+  };
+};
+
 const snapshotCache = new Map<string, Snapshot>();
 
 function cacheKey(browserUrl: string, targetId?: string): string {
@@ -254,4 +280,50 @@ const plugin: Plugin = async () => {
   };
 };
 
-export default plugin;
+export { plugin as server };
+
+function toJsonInput(argsShape: Record<string, unknown>): JsonSchema {
+  try {
+    return tool.schema.toJSONSchema(tool.schema.object(argsShape as any)) as JsonSchema;
+  } catch {
+    return { type: "object", properties: {}, additionalProperties: true };
+  }
+}
+
+function stubToolContext() {
+  return {
+    sessionID: "",
+    messageID: "",
+    agent: "",
+    abort: new AbortController().signal,
+    metadata: () => undefined,
+    ask: async () => undefined,
+  };
+}
+
+const pluginV2 = {
+  id: "opencode-chrome-devtools",
+  setup: async (ctx: SetupContext) => {
+    const legacy = (await plugin()) as unknown as { tool?: Record<string, LegacyTool> } | undefined;
+    const tools = legacy?.tool ?? {};
+    await ctx.tool.transform((draft) => {
+      for (const [name, def] of Object.entries(tools)) {
+        draft.add({
+          name,
+          description: def.description,
+          input: toJsonInput(def.args),
+          execute: async (args) => {
+            const result = await def.execute(args, stubToolContext());
+            if (typeof result === "string") return { content: result, metadata: { title: name } };
+            return {
+              content: String(result?.output ?? ""),
+              metadata: { title: result?.title ?? name, ...(result?.metadata ?? {}) },
+            };
+          },
+        });
+      }
+    });
+  },
+};
+
+export default pluginV2;
