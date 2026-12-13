@@ -52,7 +52,7 @@
     "ws": "^8.18.3"
   },
   "devDependencies": {
-    "@opencode-ai/plugin": "*",
-    "bun-types": "*"
+    "@opencode-ai/plugin": "^1.19.6",
+    "bun-types": "^1.4.5"
   }
 }
