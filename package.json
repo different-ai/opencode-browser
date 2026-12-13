@@ -49,7 +49,7 @@
     "@opencode-ai/plugin": "*"
   },
   "dependencies": {
-    "ws": "^8.18.3"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@opencode-ai/plugin": "*",
