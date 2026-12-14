@@ -30,10 +30,6 @@ function walkAXTree(
   const name = ((axNode.name as Record<string, unknown>)?.value as string | undefined) ?? "";
   const value = (axNode.value as Record<string, unknown>)?.value as string | undefined;
   const backendNodeId = (axNode.backendDOMNodeId as number | undefined) ?? 0;
-  const ignored = axNode.ignored as boolean;
-
-  if (ignored && !name) return null;
-
   const uid = nextUid++;
   const children: SnapshotNode[] = [];
 

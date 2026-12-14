@@ -15331,9 +15331,6 @@ function walkAXTree(axNode, allNodes, byUid) {
   const name = axNode.name?.value ?? "";
   const value = axNode.value?.value;
   const backendNodeId = axNode.backendDOMNodeId ?? 0;
-  const ignored = axNode.ignored;
-  if (ignored && !name)
-    return null;
   const uid = nextUid++;
   const children = [];
   const childIds = axNode.childIds ?? [];
